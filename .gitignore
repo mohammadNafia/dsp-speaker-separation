@@ -1,0 +1,18 @@
+# Course material that is not part of the code
+presentation/
+
+# Files written by main.m on every run (only the SNR experiment is kept)
+results/*
+!results/experiment_snr.csv
+!results/experiment_snr.png
+
+# MATLAB / OS / editor files
+*.asv
+*.m~
+*.mex*
+slprj/
+__pycache__/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
