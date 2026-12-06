@@ -54,10 +54,6 @@ results/               output folder
 
 Speech-to-text is optional and off by default (MATLAB `speech2text`, or Whisper through Python for Arabic).
 
-## Team
-
-Mohammed Nafia Nadhim, Karrar Ahmed Obais, Malak Talaat Sattar, Mustafa Yousif Qasim, Dania Abdulmajeed Muzahim, Mohammed Ali Mohammed Ali, Abdullah Salah Salman.
-
 ## License
 
 [MIT](LICENSE)
