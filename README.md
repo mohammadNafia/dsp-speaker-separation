@@ -1,118 +1,58 @@
+<p align="center"><img src="docs/logo.svg" alt="speaker separation" width="460"></p>
+
 # Speaker Separation and Noise Removal
 
-A MATLAB project for the Digital Signal Processing course (Al-Nahrain University, Department of AI and Robotics Engineering).
+A MATLAB program that cleans a noisy recording of several people, finds **who is speaking and when**, and gives a clean track for each person. All DSP tools (FIR filters, STFT, pitch, MFCC, ICA) are written from scratch, so no toolbox is needed.
 
-The program takes a recording of several people, removes the background noise, finds who is speaking and when, and gives a separate clean track for each person. Every DSP tool is written from first principles in the `functions` folder, so no MATLAB toolbox is needed.
+[![MATLAB](https://img.shields.io/badge/MATLAB-R2016b%2B-0072BD)](https://www.mathworks.com/products/matlab.html)
+![Toolboxes](https://img.shields.io/badge/toolboxes-none-77AC30)
+[![License](https://img.shields.io/badge/license-MIT-D95319)](LICENSE)
+[![Lab sheet](https://img.shields.io/badge/lab%20sheet-PDF-8E44AD)](docs/Lab%20Sheet%20-%20Speaker%20Separation.pdf)
+[![Last commit](https://img.shields.io/github/last-commit/mohammadNafia/dsp-speaker-separation)](https://github.com/mohammadNafia/dsp-speaker-separation/commits/main)
 
-Two situations are supported:
+Course project, Digital Signal Processing, Al-Nahrain University, Department of AI and Robotics Engineering.
 
-| Mode | Situation | Microphones | Main method |
+## Two modes
+
+| Mode | When | Mics | How |
 | --- | --- | --- | --- |
-| 1 | People take turns | 1 | Spectral subtraction + pitch/MFCC speaker identification |
-| 2 | People talk at the same time | 3 | Cross-correlation alignment + FastICA + spectral subtraction |
+| 1 | People take turns | 1 | Band-pass filter, spectral subtraction, voice fingerprint (pitch + MFCC) |
+| 2 | People talk together | 3 | Align on a hand clap, separate with FastICA, then clean each voice |
 
-A full description of the theory, the procedure and the solved experiments is in [docs/Lab Sheet - Speaker Separation.pdf](docs/Lab%20Sheet%20-%20Speaker%20Separation.pdf).
+## Run it
 
-## Quick start
+1. Open MATLAB in this folder.
+2. Run `main.m` and answer the questions (ENTER = default).
+3. Choose **Demo** to try it without a microphone.
 
-1. Open MATLAB and set this folder as the Current Folder.
-2. Run `main.m`. It asks a few questions in the Command Window; press ENTER to accept the default value.
-3. Pick a source:
-   - **Demo**: synthetic voices, no microphone needed. The true speakers are known, so accuracy is measured.
-   - **Record**: live recording from the laptop microphone (Mode 1).
-   - **Files**: WAV, MP3, M4A, OGG or FLAC files, resampled to 16 kHz.
-4. When the run ends, a listening menu lets you play the signal before cleaning, after cleaning, the removed noise and each person alone. Run `listen_results.m` to open it again later.
-
-To reproduce the noise experiment below, run `run_snr_experiment.m`.
-
-## How it works
-
-### Mode 1: turn-taking, one microphone
-
-```
-microphone -> band-pass FIR -> spectral subtraction -> VAD -> 1 s chunks
-           -> [pitch, MFCC] -> nearest enrolled speaker -> turns -> one track per person
-```
-
-| Step | File | Details |
-| --- | --- | --- |
-| Band-pass filter | `dsp_fir.m`, `dsp_filter.m` | Windowed-sinc, 80 to 4000 Hz, order 512, Hamming window, zero-phase |
-| STFT | `dsp_stft.m`, `dsp_istft.m` | N = 512 (32 ms), hop 256, square-root Hann window, exact overlap-add |
-| Spectral subtraction | `dsp_denoise.m` | Noise from the 15 % quietest frames, over-subtraction α = 1 to 5 by frame SNR, floor β = 0.02, gain smoothed over 3 bins |
-| Voice activity | `dsp_vad.m` | 30 ms frame energy, adaptive threshold, gap filling and minimum length |
-| Pitch | `dsp_pitch.m` | Autocorrelation through the FFT, 70 to 400 Hz, voicing threshold 0.45, parabolic interpolation |
-| MFCC | `dsp_mfcc.m` | 25 ms frames, 20 Mel filters (80 to 4000 Hz), log, DCT, 13 coefficients |
-| Identification | `dsp_enroll.m`, `dsp_identify.m` | 13-value vector (pitch in semitones + MFCC 2 to 13), weighted normalised distance to each enrolled person |
-
-Each person records a short solo sample (about 8 s) first. The program warns when two enrolled voices are less than 2 semitones apart.
-
-### Mode 2: overlapping speech, three microphones
-
-```
-mic 1..3 -> band-pass FIR -> alignment on a hand clap (cross-correlation)
-         -> FastICA -> spectral subtraction on each source -> naming
-```
-
-| Step | File | Details |
-| --- | --- | --- |
-| Alignment | `dsp_align.m` | Peak of the cross-correlation computed with the FFT, on the first 3 s |
-| Separation | `dsp_fastica.m` | Centring, PCA whitening, symmetric FastICA with g = tanh |
-| Naming | `run_mode2.m` | Enrollment models (best of the 6 orders) or, without enrollment, sorted by pitch |
-
-Record with three phones at different places, each closer to one person. Start all three, clap once, wait a second, then talk.
+At the end you can listen to the sound before and after cleaning, the removed noise, and each person alone. Run `listen_results.m` to open the last run again, or `run_snr_experiment.m` to repeat the test below.
 
 ## Results
 
-Demo voices, 3 speakers, seed 1. Mode 1 uses mixed noise (white + 50 Hz hum + low rumble); Mode 2 uses white noise. SNR is scale-invariant, so a change of volume is not counted as error.
+Demo voices, 3 speakers:
 
-| Target SNR (dB) | Mode 1 SNR in → out (dB) | Speaker ID (%) | Diarization (%) | Mode 2 best mic → ICA → ICA + denoise (dB) |
-| --- | --- | --- | --- | --- |
-| 30 | 30.0 → 31.3 | 100 | 100 | 4.6 → 26.1 → 24.5 |
-| 20 | 20.1 → 26.6 | 100 | 99.9 | 4.5 → 16.6 → 20.3 |
-| 10 | 10.4 → 19.3 | 100 | 93.8 | 4.2 → 7.7 → 13.6 |
-| 5 | 6.2 → 15.5 | 100 | 85.1 | 3.6 → 4.4 → 10.1 |
-| 0 | 3.0 → 11.7 | 100 | 74.5 | 2.5 → 2.3 → 6.8 |
-| −5 | 1.2 → 7.7 | 100 | 71.8 | 1.3 → 0.2 → 0.3 |
+| Input SNR | Mode 1: after cleaning | Speaker ID | Mode 2: best mic → separated |
+| --- | --- | --- | --- |
+| 20 dB | 26.6 dB | 100 % | 4.5 → 20.3 dB |
+| 10 dB | 19.3 dB | 100 % | 4.2 → 13.6 dB |
+| 0 dB | 11.7 dB | 100 % | 2.5 → 6.8 dB |
 
 ![SNR experiment](results/experiment_snr.png)
 
-- Spectral subtraction gains 6.5 to 9.3 dB between 20 and −5 dB input SNR.
-- Every detected second of speech is given to the right person. The diarization score falls because the VAD misses quiet speech at low SNR.
-- In Mode 2 the best single microphone is limited to about 4.6 dB by the other speakers, even without noise. ICA removes the other speakers and spectral subtraction removes the noise.
+Full numbers are in [results/experiment_snr.csv](results/experiment_snr.csv). The theory, the step-by-step procedure and the solved experiments are in the [lab sheet](docs/Lab%20Sheet%20-%20Speaker%20Separation.pdf).
 
-The full table is in `results/experiment_snr.csv`.
-
-## Project structure
+## Files
 
 ```
-main.m                  interactive entry point
-run_snr_experiment.m    performance against noise level (writes results/experiment_snr.*)
-listen_results.m        replay the last run
-functions/
-  run_mode1.m, run_mode2.m     the two pipelines
-  dsp_*.m                      DSP building blocks
-  demo_voice.m                 source-filter synthetic voices
-  plot_*.m, report_*.m, save_*.m, listen_menu.m
-  transcribe_whisper.py        optional speech-to-text helper
-docs/                   lab sheet (theory, procedure, solved experiments)
-results/                output folder
+main.m                 start here
+run_snr_experiment.m   performance against noise level
+listen_results.m       replay the last run
+functions/             DSP tools (dsp_*.m) and the two pipelines (run_mode1.m, run_mode2.m)
+docs/                  lab sheet
+results/               output folder
 ```
 
-Each run writes WAV files (before, after, removed noise, each person), PNG figures and a transcript to `results/`.
-
-## Optional speech-to-text
-
-Speech-to-text is not part of the signal processing and is off by default. When the source is a recording, `main.m` offers two options:
-
-- MATLAB `speech2text` (Audio Toolbox R2022b or newer, English only).
-- Whisper running locally through Python (`pip install openai-whisper`, needs `ffmpeg`). This option supports Arabic.
-
-## Limitations
-
-- Speaker identification gets weaker when two people have very similar voices.
-- Mode 1 cannot separate people who talk at the same time; that is what Mode 2 is for.
-- ICA assumes instant mixing. In a real room, echoes and small delays make the mixing convolutive, so separation is only partial. The demo results are an upper limit.
-- Spectral subtraction can leave faint "musical noise", and below 0 dB the cleaning after ICA stops helping.
+Speech-to-text is optional and off by default (MATLAB `speech2text`, or Whisper through Python for Arabic).
 
 ## Team
 
@@ -120,4 +60,4 @@ Mohammed Nafia Nadhim, Karrar Ahmed Obais, Malak Talaat Sattar, Mustafa Yousif Q
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[MIT](LICENSE)
